@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Welcome to Firebase Hosting</title>
+    <script defer src="/__/firebase/12.13.0/firebase-app-compat.js"></script>
+    <script defer src="/__/firebase/12.13.0/firebase-auth-compat.js"></script>
+    <script defer src="/__/firebase/12.13.0/firebase-firestore-compat.js"></script>
+    <script defer src="/__/firebase/init.js?useEmulator=true"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <style media="screen">
+      body { background: #ECEFF1; color: rgba(0,0,0,0.87); font-family: Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; }
+      #message { background: white; max-width: 660px; margin: 100px auto 16px; padding: 32px 24px; border-radius: 3px; }
+      #message h2 { color: #ffa100; font-weight: bold; font-size: 16px; margin: 0 0 8px; }
+      #message h1 { font-size: 22px; font-weight: 300; color: rgba(0,0,0,0.6); margin: 0 0 16px;}
+      #message p { line-height: 140%; margin: 16px 0 24px; font-size: 14px; }
+      #message a { display: block; text-align: center; background: #039be5; text-transform: uppercase; text-decoration: none; color: white; padding: 16px; border-radius: 4px; }
+      #message, #message a { box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24); }
+      #load { color: rgba(0,0,0,0.4); text-align: center; font-size: 13px; }
+      @media (max-width: 600px) {
+        body, #message { margin-top: 0; background: white; box-shadow: none; }
+        body { border-top: 16px solid #ffa100; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="message" class="container">
+      <h2>Welcome</h2>
+      <h1>Car List</h1>
+      <p>오신것을 환영합니다.</p>
+      <form action="" id="newCar">
+        <input type="hidden" id="docId" name="docId">
+        <fieldset>
+          <legend id="formLegend">새 자동차 정보 등록</legend>
+          <div class="form-group row">
+            <label for="name" class="col-sm-2 col-form-label">Name</label>
+            <div class="col-sm-10">
+              <input type="text" class="form-control" id="name" name="name" value="G80">
+            </div>
+          </div>
+          <div class="form-group row">
+            <label for="price" class="col-sm-2 col-form-label">Price</label>
+            <div class="col-sm-10">
+              <input type="text" class="form-control" id="price" name="price" value="5900">
+            </div>
+          </div>
+          <div class="form-group row">
+            <label for="company" class="col-sm-2 col-form-label">Company</label>
+            <div class="col-sm-10">
+              <input type="text" class="form-control" id="company" name="company" value="GENESIS">
+            </div>
+          </div>
+          <div class="form-group row">
+            <label for="year" class="col-sm-2 col-form-label">Year</label>
+            <div class="col-sm-10">
+              <input type="text" class="form-control" id="year" name="year" value="2024">
+            </div>
+          </div>
+          <div class="form-group row">
+            <div class="col-sm-10 offset-sm-2">
+              <input type="submit" id="submitBtn" value="등록" class="btn btn-primary">
+              <input type="button" id="cancelBtn" value="취소" class="btn btn-secondary" style="display:none;">
+            </div>
+          </div>
+        </fieldset>
+      </form>
+      <hr>
+      <form id="searchForm" class="form-inline mb-3">
+        <div class="form-group mr-2">
+          <label for="searchField" class="mr-2">검색 기준:</label>
+          <select id="searchField" class="form-control">
+            <option value="name">이름</option>
+            <option value="company">회사</option>
+            <option value="year">연식</option>
+          </select>
+        </div>
+        <div class="form-group mr-2">
+          <input type="text" id="searchValue" class="form-control" placeholder="검색어 입력...">
+        </div>
+        <button type="submit" class="btn btn-success mr-2">검색</button>
+        <button type="button" id="showAllBtn" class="btn btn-secondary">전체 보기</button>
+      </form>
+      <div class="table-responsive">
+        <table id="carList" border="1" class="table table-dark table-hover">
+          <thead>
+
+          <tr>
+            <th>NAME</th>
+            <th>PRICE</th>
+            <th>COMPANY</th>
+            <th>YEAR</th>
+            <th>수정</th>
+            <th>삭제</th>
+          </tr>
+          </thead>
+          <tbody id="carListBody">
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', function() {
+        // firebase.auth().onAuthStateChanged(user => { });
+        // firebase.firestore().doc('/foo/bar').get().then(() => { });
+
+        try {
+          let app = firebase.app();
+          let db = firebase.firestore();
+
+          let fullCarList = []; // 모든 자동차 데이터를 담는 전역 변수
+          const carListBody = $('#carListBody');
+
+          // 테이블에 자동차 목록을 렌더링하는 함수
+          function renderCarList(cars) {
+            carListBody.empty(); // 기존 목록 삭제
+            cars.forEach(car => {
+              carListBody.append(`
+                <tr>
+                  <td>${car.name}</td>
+                  <td>${car.price}</td>
+                  <td>${car.company}</td>
+                  <td>${car.year}</td>
+                  <td><button class="btn btn-info btn-sm btn-edit" data-id="${car._id}">수정</button></td>
+                  <td><button class="btn btn-danger btn-sm btn-delete" data-id="${car._id}">삭제</button></td>
+                </tr>
+              `);
+            });
+          }
+
+          // 모든 자동차 데이터를 가져와 렌더링하는 함수
+          function fetchAllCarsAndRender() {
+            db.collection('cars').get().then((querySnapshot) => {
+              const allCars = [];
+              querySnapshot.forEach((doc) => {
+                let car = doc.data();
+                car._id = doc.id;
+                allCars.push(car);
+              });
+              fullCarList = allCars; // 전역 목록 업데이트
+              renderCarList(fullCarList);
+              $('#searchValue').val(''); // 검색창 초기화
+            }).catch(error => {
+              console.error("Error getting documents: ", error);
+              alert("데이터를 불러오는 중 오류가 발생했습니다.");
+            });
+          }
+
+          // 초기 데이터 로드
+          fetchAllCarsAndRender();
+          
+          // 폼 및 버튼 요소 가져오기
+          const form = document.getElementById('newCar');
+          const submitBtn = document.getElementById('submitBtn');
+          const cancelBtn = document.getElementById('cancelBtn');
+          const formLegend = document.getElementById('formLegend');
+          const docIdInput = document.getElementById('docId');
+
+          // 폼을 등록 모드로 리셋하는 함수
+          function resetForm() {
+            form.reset(); // HTML에 정의된 기본값으로 폼을 리셋합니다.
+            docIdInput.value = '';
+            formLegend.textContent = '새 자동차 정보 등록';
+            submitBtn.value = '등록';
+            $(cancelBtn).hide();
+          }
+
+          // [취소] 버튼 클릭 이벤트
+          cancelBtn.addEventListener('click', resetForm);
+
+          // [수정] 버튼 클릭 이벤트 (이벤트 위임)
+          $('#carListBody').on('click', '.btn-edit', function() {
+            const carId = $(this).data('id');
+            const carToEdit = fullCarList.find(car => car._id === carId);
+            if (carToEdit) {
+              // 폼에 선택한 데이터 채우기
+              docIdInput.value = carToEdit._id;
+              form.name.value = carToEdit.name;
+              form.price.value = carToEdit.price;
+              form.company.value = carToEdit.company;
+              form.year.value = carToEdit.year;
+
+              // 폼을 '수정 모드'로 변경
+              formLegend.textContent = '자동차 정보 수정';
+              submitBtn.value = '수정';
+              $(cancelBtn).show();
+              window.scrollTo(0, 0); // 화면 상단으로 스크롤
+            }
+          });
+
+          // [삭제] 버튼 클릭 이벤트 (이벤트 위임)
+          $('#carListBody').on('click', '.btn-delete', function() {
+            const carId = $(this).data('id');
+            if (confirm('정말로 이 항목을 삭제하시겠습니까?')) {
+              db.collection('cars').doc(carId).delete().then(() => {
+                alert('삭제되었습니다.');
+                fetchAllCarsAndRender(); // 페이지 리로드 대신 목록 다시 렌더링
+              }).catch((error) => {
+                console.error("Error removing document: ", error);
+                alert('삭제 중 오류가 발생했습니다.');
+              });
+            }
+          });
+
+          // 폼 제출 이벤트 (등록/수정 처리)
+          form.onsubmit = function(event) {
+            event.preventDefault();
+            const docId = docIdInput.value;
+            const carData = {
+              name: form.name.value,
+              price: Number(form.price.value), // 숫자 타입으로 저장
+              company: form.company.value,
+              year: form.year.value
+            };
+
+            // 중복 데이터 확인 (이름, 회사, 연식이 모두 동일한 경우)
+            // 수정 시에는 자기 자신을 제외하고, 등록 시에는 전체 목록과 비교합니다.
+            const isDuplicate = fullCarList.some(car => {
+              const isSameContent = car.name.toLowerCase() === carData.name.toLowerCase() &&
+                                    car.company.toLowerCase() === carData.company.toLowerCase() &&
+                                    car.year === carData.year;
+              
+              // 수정 모드에서는 현재 수정 중인 docId와 다른 ID를 가진 항목하고만 비교
+              return docId ? (isSameContent && car._id !== docId) : isSameContent;
+            });
+
+            if (isDuplicate) {
+              alert('이미 동일한 정보(이름, 회사, 연식)의 자동차가 존재합니다.');
+              return;
+            }
+
+            // docId 유무에 따라 수정 또는 등록 처리
+            const promise = docId 
+              ? db.collection("cars").doc(docId).update(carData) // 수정
+              : db.collection("cars").add(carData); // 등록
+
+            promise.then(() => {
+              alert(docId ? '정보가 수정되었습니다.' : '새로운 자동차 정보가 등록되었습니다.');
+              resetForm();
+              fetchAllCarsAndRender(); // 목록 다시 렌더링
+            }).catch((error) => {
+              console.error("Error writing document: ", error);
+              alert(docId ? '수정 중 오류가 발생했습니다.' : '등록 중 오류가 발생했습니다.');
+            });
+          };
+
+          // [검색] 폼 제출 이벤트
+          $('#searchForm').on('submit', function(event) {
+            event.preventDefault();
+            const field = $('#searchField').val(); // 'name', 'company', 'year'
+            const searchValue = $('#searchValue').val().toLowerCase();
+
+            if (!searchValue) {
+              alert('검색어를 입력하세요.');
+              return;
+            }
+
+            // 클라이언트 측에서 필터링을 수행하여 대소문자 구분 없이 '포함' 검색을 구현합니다.
+            const searchResult = fullCarList.filter(car => {
+              const fieldValue = car[field] ? String(car[field]).toLowerCase() : '';
+              return fieldValue.includes(searchValue);
+            });
+
+            if (searchResult.length === 0) {
+              alert('검색 결과가 없습니다.');
+            }
+
+            renderCarList(searchResult);
+          });
+
+          // [전체 보기] 버튼 클릭 이벤트
+          $('#showAllBtn').on('click', fetchAllCarsAndRender);
+
+        } catch (e) {
+          console.error(e);
+        }
+      });
+    </script>
+    <script type="module">
+      // Import the functions you need from the SDKs you need
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+      // TODO: Add SDKs for Firebase products that you want to use
+      // https://firebase.google.com/docs/web/setup#available-libraries
+
+      // Your web app's Firebase configuration
+      const firebaseConfig = {
+              apiKey: "AIzaSyCfn_ax437byg8C8ThWwuzVnFHqQOOnhGA",
+              authDomain: "mlopsstar.firebaseapp.com",
+              projectId: "mlopsstar",
+              storageBucket: "mlopsstar.firebasestorage.app",
+              messagingSenderId: "226254949007",
+              appId: "1:226254949007:web:7b31af88049d7f5cc13efa"
+            };
+      // Initialize Firebase
+      const app = initializeApp(firebaseConfig);
+    </script>
+  </body>
+</html>
